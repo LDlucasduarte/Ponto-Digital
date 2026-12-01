@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+
+    <meta name="theme-color" content="#171717" />
+
+    <title>Ponto Digital</title>
+
+    <!-- CONFIGURACOES DA PWA -->
+
+    <link rel="manifest" href="./manifest.json" />
+
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="./icons/apple-touch-icon.png"
+    />
+
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+    <meta name="apple-mobile-web-app-title" content="Ponto Digital" />
+
+    <link rel="stylesheet" href="style.css" />
+
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+    ></script>
+
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js"
+    ></script>
+
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js"
+    ></script>
+
+    <script defer src="config.js"></script>
+    <script defer src="offline.js"></script>
+    <script defer src="sync.js"></script>
+    <script defer src="sessao-local.js"></script>
+    <script defer src="app.js"></script>
+    <script defer src="historico.js"></script>
+    <script defer src="jornada.js"></script>
+    <script defer src="ponto-integrado.js"></script>
+    <script defer src="pwa.js"></script>
+  </head>
+
+  <body>
+    <!-- =====================================
+         01. TELA DE LOGIN
+    ====================================== -->
+
+    <main id="login-screen" class="login-screen">
+      <div class="card login-card">
+        <div class="brand-icon">◷</div>
+
+        <h1>PONTO DIGITAL</h1>
+
+        <p class="subtitle">Controle pessoal de jornada</p>
+
+        <form id="login-form">
+          <label for="email">E-mail</label>
+
+          <input
+            type="email"
+            id="email"
+            autocomplete="username"
+            placeholder="Seu e-mail"
+            required
+          />
+
+          <label for="password">Senha</label>
+
+          <input
+            type="password"
+            id="password"
+            autocomplete="current-password"
+            placeholder="Sua senha"
+            required
+          />
+
+          <button type="submit" id="login-button">Entrar</button>
+        </form>
+
+        <p id="login-message" class="message" role="status"></p>
+
+        <p class="muted center">Acesso individual e protegido</p>
+      </div>
+    </main>
+
+    <!-- =====================================
+         02. ESTRUTURA DO APLICATIVO
+    ====================================== -->
+
+    <main id="app-screen" class="app-shell hidden">
+      <header class="app-header">
+        <div class="brand">
+          <div class="small-logo">◷</div>
+
+          <div>
+            <h2>Ponto Digital</h2>
+
+            <p class="muted">Controle de jornada</p>
+          </div>
+        </div>
+
+        <div id="header-avatar" class="avatar">M</div>
+      </header>
+
+      <!-- =====================================
+           03. ABA PONTO
+      ====================================== -->
+
+      <section id="tab-ponto" class="tab">
+        <div class="card clock-card">
+          <p id="user-name" class="muted"></p>
+
+          <div id="clock">00:00:00</div>
+
+          <p id="current-date" class="muted"></p>
+
+          <button id="punch-button" class="punch-button" data-busy disabled>
+            Bater ponto
+          </button>
+
+          <p id="next-punch" class="muted">Consultando marcações...</p>
+
+          <p id="app-message" class="message" role="status"></p>
+
+          <p id="connection-status" class="connection-status">
+            Consultando banco...
+          </p>
+
+          <!-- CONTROLES DE REGISTRO OFFLINE -->
+
+          <div id="offline-controls" class="hidden">
+            <label for="offline-type"> Tipo de marcação offline </label>
+
+            <select id="offline-type" data-busy>
+              <option value="auto">Automático (quando disponível)</option>
+
+              <option value="entrada">Entrada</option>
+
+              <option value="saida">Saída</option>
+            </select>
+
+            <p class="muted">
+              Confira o tipo de marcação. O horário será obtido deste aparelho.
+            </p>
+          </div>
+
+          <!-- SINCRONIZACAO -->
+
+          <div id="offline-summary" class="hidden">
+            <p id="offline-count" class="muted"></p>
+
+            <button
+              type="button"
+              id="offline-sync"
+              class="outline-button full-button"
+              data-busy
+            >
+              Sincronizar agora
+            </button>
+          </div>
+        </div>
+
+        <!-- MARCACOES DO DIA -->
+
+        <div class="card">
+          <div class="section-heading">
+            <h3>Marcações de hoje</h3>
+          </div>
+
+          <div id="records-list"></div>
+        </div>
+
+        <!-- ANOTACOES DIARIAS -->
+
+        <div class="card">
+          <h3>Anotações diárias</h3>
+
+          <p class="muted description">
+            Registre atividades, eventos, locais e outras informações
+            importantes.
+          </p>
+
+          <label for="note-date"> Data da anotação </label>
+
+          <input type="date" id="note-date" data-busy />
+
+          <label for="note-text"> Observações </label>
+
+          <textarea
+            id="note-text"
+            rows="5"
+            maxlength="4000"
+            placeholder="Ex.: Formatura, local do evento, atendimento externo..."
+            disabled
+          ></textarea>
+
+          <div class="counter" id="note-counter">0 / 4000</div>
+
+          <button id="save-note" class="full-button" data-busy disabled>
+            Salvar anotação
+          </button>
+
+          <p id="note-message" class="message" role="status"></p>
+        </div>
+      </section>
+
+      <!-- =====================================
+           04. ABA HISTORICO
+      ====================================== -->
+
+      <section id="tab-historico" class="tab hidden">
+        <div class="page-title">
+          <h1>Histórico</h1>
+
+          <p class="muted">Consulte e regularize suas marcações.</p>
+        </div>
+
+        <!-- CONSULTA DE MARCACOES -->
+
+        <div class="card">
+          <label for="history-date"> Data de referência </label>
+
+          <input type="date" id="history-date" data-busy />
+
+          <button id="history-load" class="full-button" data-busy>
+            Consultar marcações
+          </button>
+
+          <p id="history-message" class="message" role="status"></p>
+        </div>
+
+        <!-- TENTATIVA PENDENTE -->
+
+        <div id="history-pending" class="card hidden">
+          <h3>Confirmação pendente</h3>
+
+          <p class="muted description">
+            Existe uma alteração ainda não confirmada. Verifique antes de criar
+            outra.
+          </p>
+
+          <button id="history-retry" class="full-button" data-busy>
+            Verificar e reenviar
+          </button>
+        </div>
+
+        <!-- LISTA DE PONTOS -->
+
+        <div class="card">
+          <h3>Marcações registradas</h3>
+
+          <div id="history-list"></div>
+
+          <button id="history-add" class="outline-button full-button" data-busy>
+            + Incluir marcação
+          </button>
+        </div>
+
+        <!-- FORMULARIO DE CORRECAO -->
+
+        <div id="history-edit" class="card hidden">
+          <h3 id="history-title">Incluir marcação</h3>
+
+          <p id="history-original" class="muted description"></p>
+
+          <form id="history-form">
+            <div id="history-fields">
+              <label for="history-time"> Horário </label>
+
+              <input type="time" id="history-time" step="1" data-busy />
+
+              <label for="history-type"> Tipo de marcação </label>
+
+              <select id="history-type" data-busy>
+                <option value="entrada">Entrada</option>
+
+                <option value="saida">Saída</option>
+              </select>
+            </div>
+
+            <label for="history-reason"> Motivo </label>
+
+            <textarea
+              id="history-reason"
+              rows="3"
+              maxlength="1000"
+              placeholder="Ex.: Esqueci de bater o ponto."
+              required
+              data-busy
+            ></textarea>
+
+            <button
+              type="submit"
+              id="history-save"
+              class="full-button"
+              data-busy
+            >
+              Confirmar alteração
+            </button>
+
+            <button
+              type="button"
+              id="history-cancel"
+              class="outline-button full-button"
+              data-busy
+            >
+              Cancelar
+            </button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Sobre as alterações</h3>
+
+          <p class="muted">
+            As marcações originais são preservadas. Inclusões, correções e
+            anulações ficam registradas no histórico de alterações.
+          </p>
+        </div>
+      </section>
+
+      <!-- =====================================
+           05. ABA JORNADA
+      ====================================== -->
+
+      <section id="tab-jornada" class="tab hidden">
+        <div class="page-title">
+          <h1>Jornada</h1>
+
+          <p class="muted">Organize sua jornada e regularize pendências.</p>
+        </div>
+
+        <!-- RESUMO DE PENDENCIAS -->
+
+        <div class="card jornada-summary">
+          <span class="muted"> Dias para revisar no período </span>
+
+          <strong id="jornada-pendentes-total"> -- </strong>
+        </div>
+
+        <!-- NAVEGACAO INTERNA -->
+
+        <div class="jornada-nav">
+          <button
+            type="button"
+            data-jornada-painel="pendencias"
+            class="active"
+            aria-pressed="true"
+            data-busy
+          >
+            Pendências
+          </button>
+
+          <button
+            type="button"
+            data-jornada-painel="cadastro"
+            aria-pressed="false"
+            data-busy
+          >
+            Cadastrar
+          </button>
+
+          <button
+            type="button"
+            data-jornada-painel="excecoes"
+            aria-pressed="false"
+            data-busy
+          >
+            Exceções
+          </button>
+        </div>
+
+        <!-- =====================================
+             05.1. PAINEL DE PENDENCIAS
+        ====================================== -->
+
+        <div id="jornada-painel-pendencias" class="jornada-painel">
+          <div class="card">
+            <h3>Período de consulta</h3>
+
+            <div class="date-grid">
+              <div>
+                <label for="pendencias-inicio"> Data inicial </label>
+
+                <input type="date" id="pendencias-inicio" data-busy />
+              </div>
+
+              <div>
+                <label for="pendencias-fim"> Data final </label>
+
+                <input type="date" id="pendencias-fim" data-busy />
+              </div>
+            </div>
+
+            <button
+              id="pendencias-load"
+              type="button"
+              class="full-button"
+              data-busy
+            >
+              Consultar pendências
+            </button>
+
+            <p id="pendencias-message" class="message" role="status"></p>
+          </div>
+
+          <div class="card">
+            <h3>Dias para regularizar</h3>
+
+            <div id="pendencias-list"></div>
+          </div>
+
+          <div class="card">
+            <h3>Como regularizar?</h3>
+
+            <p class="muted">
+              Corrija marcações esquecidas ou incorretas no Histórico. Utilize
+              as exceções apenas para ajustar a carga horária prevista, quando
+              houver uma justificativa válida.
+            </p>
+          </div>
+        </div>
+
+        <!-- =====================================
+             05.2. PAINEL DE CADASTRO
+        ====================================== -->
+
+        <div id="jornada-painel-cadastro" class="jornada-painel hidden">
+          <div class="card" id="jornada-card">
+            <h3>Gerenciar jornada</h3>
+
+            <p class="muted description">
+              Cadastre feriados, férias, folgas e abonos para ajustar sua carga
+              horária prevista.
+            </p>
+
+            <form id="jornada-form">
+              <p id="jornada-edit-title" class="muted description">
+                Nova exceção
+              </p>
+
+              <label for="jornada-tipo"> Tipo de exceção </label>
+
+              <select id="jornada-tipo" data-busy>
+                <option value="feriado">Feriado</option>
+
+                <option value="ferias">Férias</option>
+
+                <option value="folga">Folga</option>
+
+                <option value="abono">Abono de horas</option>
+              </select>
+
+              <label for="jornada-inicio"> Data inicial </label>
+
+              <input type="date" id="jornada-inicio" required data-busy />
+
+              <!-- DATA FINAL -->
+
+              <div id="jornada-fim-group">
+                <label for="jornada-fim"> Data final </label>
+
+                <input type="date" id="jornada-fim" data-busy />
+              </div>
+
+              <!-- CAMPOS EXCLUSIVOS PARA ABONO -->
+
+              <div id="jornada-abono-group" class="hidden">
+                <div class="date-grid">
+                  <div>
+                    <label for="jornada-horas"> Horas abonadas </label>
+
+                    <input
+                      type="number"
+                      id="jornada-horas"
+                      min="0"
+                      max="24"
+                      step="1"
+                      value="0"
+                      data-busy
+                    />
+                  </div>
+
+                  <div>
+                    <label for="jornada-minutos"> Minutos abonados </label>
+
+                    <input
+                      type="number"
+                      id="jornada-minutos"
+                      min="0"
+                      max="59"
+                      step="1"
+                      value="0"
+                      data-busy
+                    />
+                  </div>
+                </div>
+
+                <p class="muted description">
+                  Informe quanto será descontado da jornada prevista.
+                </p>
+              </div>
+
+              <!-- JUSTIFICATIVA -->
+
+              <label for="jornada-observacao"> Observação </label>
+
+              <textarea
+                id="jornada-observacao"
+                rows="3"
+                maxlength="1000"
+                placeholder="Ex.: Natal, férias, saída autorizada..."
+                data-busy
+              ></textarea>
+
+              <button
+                id="jornada-save"
+                type="submit"
+                class="full-button"
+                data-busy
+              >
+                Salvar exceção
+              </button>
+
+              <button
+                id="jornada-cancel"
+                type="button"
+                class="outline-button full-button hidden"
+                data-busy
+              >
+                Cancelar edição
+              </button>
+            </form>
+
+            <p id="jornada-message" class="message" role="status"></p>
+          </div>
+
+          <!-- ORIENTACOES DE CADASTRO -->
+
+          <div class="card">
+            <h3>Sobre as exceções</h3>
+
+            <p class="muted">
+              Você pode cadastrar exceções para datas passadas, atuais ou
+              futuras. Não é necessário aguardar o surgimento de uma pendência.
+            </p>
+          </div>
+        </div>
+
+        <!-- =====================================
+             05.3. PAINEL DE EXCECOES
+        ====================================== -->
+
+        <div id="jornada-painel-excecoes" class="jornada-painel hidden">
+          <div class="card">
+            <h3>Exceções cadastradas</h3>
+
+            <p class="muted description">
+              Consulte, edite ou remova os ajustes realizados na sua jornada.
+            </p>
+
+            <label for="jornada-ano"> Ano de consulta </label>
+
+            <input
+              type="number"
+              id="jornada-ano"
+              min="1900"
+              max="9999"
+              step="1"
+              data-busy
+            />
+
+            <button
+              id="jornada-refresh"
+              class="outline-button full-button"
+              data-busy
+            >
+              Consultar exceções
+            </button>
+
+            <div id="jornada-list"></div>
+
+            <p id="jornada-list-message" class="message" role="status"></p>
+          </div>
+
+          <div class="card">
+            <h3>Sobre os ajustes</h3>
+
+            <p class="muted">
+              Ao editar ou remover uma exceção, os relatórios serão recalculados
+              na próxima consulta. As marcações de ponto serão preservadas.
+            </p>
+          </div>
+        </div>
+
+        <!-- =====================================
+             05.4. JORNADA HABITUAL
+        ====================================== -->
+
+        <div class="card">
+          <h3>Minha jornada</h3>
+
+          <div id="schedule-list"></div>
+
+          <div class="schedule-total">
+            <span>Carga semanal</span>
+
+            <strong id="weekly-total" class="positive"> -- </strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================
+           06. ABA RELATORIOS
+      ====================================== -->
+
+      <section id="tab-relatorios" class="tab hidden">
+        <div class="page-title">
+          <h1>Relatórios</h1>
+
+          <p class="muted">Acompanhe sua jornada de trabalho.</p>
+        </div>
+
+        <!-- PERIODO DE CONSULTA -->
+
+        <div class="card">
+          <h3>Período de consulta</h3>
+
+          <div class="date-grid">
+            <div>
+              <label for="report-start"> Data inicial </label>
+
+              <input type="date" id="report-start" data-busy />
+            </div>
+
+            <div>
+              <label for="report-end"> Data final </label>
+
+              <input type="date" id="report-end" data-busy />
+            </div>
+          </div>
+
+          <button id="load-report" class="full-button" data-busy>
+            Consultar período
+          </button>
+
+          <p id="report-message" class="message" role="status"></p>
+        </div>
+
+        <!-- CONTEUDO DO RELATORIO -->
+
+        <div id="report-content" class="hidden">
+          <div class="stats-grid">
+            <div class="card stat-card">
+              <p class="muted">Horas previstas até hoje</p>
+
+              <strong id="total-planned"> 00h 00m </strong>
+            </div>
+
+            <div class="card stat-card">
+              <p class="muted">Horas trabalhadas</p>
+
+              <strong id="total-worked"> 00h 00m </strong>
+            </div>
+
+            <div class="card stat-card">
+              <p class="muted">Horas positivas</p>
+
+              <strong id="total-positive" class="positive"> +00h 00m </strong>
+            </div>
+
+            <div class="card stat-card">
+              <p class="muted">Horas negativas</p>
+
+              <strong id="total-negative" class="negative"> -00h 00m </strong>
+            </div>
+          </div>
+
+          <!-- SALDO CONSOLIDADO -->
+
+          <div class="card balance-card">
+            <p class="muted">Saldo consolidado</p>
+
+            <strong id="total-balance"> 00h 00m </strong>
+
+            <p id="pending-days" class="muted"></p>
+
+            <p class="muted description">
+              O saldo considera somente os dias concluídos.
+            </p>
+          </div>
+
+          <!-- HISTORICO DIARIO -->
+
+          <div class="card">
+            <h3>Histórico diário</h3>
+
+            <div id="report-days"></div>
+          </div>
+
+          <!-- EXPORTACAO PDF -->
+
+          <div class="card">
+            <h3>Exportar relatório</h3>
+
+            <p class="muted description">
+              Inclui marcações, totais, saldos, exceções e anotações do período.
+            </p>
+
+            <button id="download-pdf" class="full-button" data-busy>
+              Gerar relatório PDF
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================
+           07. ABA PERFIL
+      ====================================== -->
+
+      <section id="tab-perfil" class="tab hidden">
+        <!-- DADOS PESSOAIS -->
+
+        <div class="card profile-card">
+          <div id="profile-avatar" class="avatar large-avatar">M</div>
+
+          <h1 id="profile-name"></h1>
+
+          <p id="profile-email" class="muted"></p>
+
+          <p class="muted">Conta individual</p>
+        </div>
+
+        <!--
+          O seletor de aparencia e inserido
+          automaticamente pelo app.js.
+        -->
+
+        <!-- GERENCIAMENTO DA CONTA -->
+
+        <div class="card">
+          <h3>Minha conta</h3>
+
+          <p class="muted description">
+            Seus registros confirmados são armazenados no banco de dados.
+          </p>
+
+          <button
+            id="logout-button"
+            class="outline-button full-button"
+            data-busy
+          >
+            Sair da conta
+          </button>
+
+          <p id="profile-message" class="message" role="status"></p>
+        </div>
+      </section>
+
+      <!-- =====================================
+           08. NAVEGACAO PRINCIPAL
+      ====================================== -->
+
+      <nav class="bottom-nav" aria-label="Navegação principal">
+        <button
+          type="button"
+          class="nav-button active"
+          data-tab="ponto"
+          data-busy
+        >
+          <span class="nav-icon" aria-hidden="true">◷</span>
+
+          Ponto
+        </button>
+
+        <button type="button" class="nav-button" data-tab="historico" data-busy>
+          <span class="nav-icon" aria-hidden="true">↺</span>
+
+          Histórico
+        </button>
+
+        <button type="button" class="nav-button" data-tab="jornada" data-busy>
+          <span class="nav-icon" aria-hidden="true">▦</span>
+
+          Jornada
+        </button>
+
+        <button
+          type="button"
+          class="nav-button"
+          data-tab="relatorios"
+          data-busy
+        >
+          <span class="nav-icon" aria-hidden="true">▤</span>
+
+          Relatórios
+        </button>
+
+        <button type="button" class="nav-button" data-tab="perfil" data-busy>
+          <span class="nav-icon" aria-hidden="true">◎</span>
+
+          Perfil
+        </button>
+      </nav>
+    </main>
+  </body>
+</html>
