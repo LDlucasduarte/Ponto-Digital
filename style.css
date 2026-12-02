@@ -1158,3 +1158,56 @@ textarea {
   font-size: 12px;
   margin-top: 4px;
 }
+
+
+/* ========================================
+   CORRECAO RESPONSIVA - SAFARI / iOS
+======================================== */
+
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"] {
+  -webkit-appearance: none;
+  appearance: none;
+
+  box-sizing: border-box;
+
+  display: block;
+
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+
+  min-height: 46px;
+
+  padding: 11px 12px;
+
+  font-size: 16px;
+  line-height: 1.5;
+
+  text-align: center;
+}
+
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value {
+  text-align: center;
+  min-height: 1.5em;
+  margin: 0;
+}
+
+/* Evitar que os campos ultrapassem o grid */
+
+.date-grid,
+.date-grid > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Campos de periodo em celulares */
+
+@media (max-width: 480px) {
+  .date-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
