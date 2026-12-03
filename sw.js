@@ -4,7 +4,7 @@
 // 01. CONTROLE DE VERSAO DO CACHE
 // ========================================
 
-const VERSAO = "v12.2";
+const VERSAO = "v12.4";
 
 const PREFIXO = `ponto-digital:${self.registration.scope}:`;
 
