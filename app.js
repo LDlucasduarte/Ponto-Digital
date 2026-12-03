@@ -1776,6 +1776,7 @@ function formatarMarcacaoRelatorio(ponto, curto = false) {
 // 24. CALCULAR TOTAIS DO RELATORIO
 // ========================================
 
+
 function calcularTotais(resumo) {
   const totais = {
     previsto: 0,
@@ -1789,11 +1790,16 @@ function calcularTotais(resumo) {
   for (const dia of resumo) {
     if (dia.status === "futuro") continue;
 
-    totais.previsto += dia.minutos_previstos || 0;
+    totais.previsto +=
+      dia.minutos_previstos || 0;
 
-    totais.trabalhado += dia.minutos_trabalhados || 0;
+    totais.trabalhado +=
+      dia.minutos_trabalhados || 0;
 
-    if (dia.status === "concluido" && dia.saldo_minutos != null) {
+    if (
+      ["concluido", "em_andamento"].includes(dia.status) &&
+      dia.saldo_minutos != null
+    ) {
       totais.saldo += dia.saldo_minutos;
 
       if (dia.saldo_minutos > 0) {
@@ -1801,6 +1807,7 @@ function calcularTotais(resumo) {
       } else {
         totais.negativo += dia.saldo_minutos;
       }
+
     } else if (dia.status !== "em_andamento") {
       totais.pendentes++;
     }
@@ -1912,6 +1919,16 @@ function exibirRelatorio(dias, totais) {
 
   $("total-balance").className =
     totais.saldo > 0 ? "positive" : totais.saldo < 0 ? "negative" : "";
+
+  $("total-positive").classList.toggle(
+  "positive",
+  totais.positivo > 0
+);
+
+$("total-negative").classList.toggle(
+  "negative",
+  totais.negativo < 0
+);
 
   $("pending-days").textContent = `${totais.pendentes} dia(s) pendente(s)`;
 
@@ -2064,6 +2081,15 @@ async function carregarRelatorio() {
     aviso += " Existe uma tentativa online aguardando confirmação.";
   }
 
+  if (
+  dados.resumo.some(
+    dia =>
+      dia.status === "em_andamento" &&
+      dia.saldo_minutos != null
+  )
+) {
+  aviso += " O saldo do dia atual é provisório.";
+}
   mensagem(
     "report-message",
     "Relatório atualizado com os dados do banco." + aviso,
@@ -2182,7 +2208,7 @@ function gerarPDF({ inicio, fim, dias, totais, nome, avisoLocal = "" }) {
 
   doc.text(
     `${totais.pendentes} dia(s) pendente(s). ` +
-      "Saldo apenas de dias concluídos.",
+      "Saldo de dias concluídos e saldo provisório do dia atual.",
     14,
     y,
   );
